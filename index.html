@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Magical Sorting Wheel</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Georgia,serif;
+text-align:center;
+color:white;
+background-image:url("hogwarts.jpg");
+background-size:cover;
+background-position:center;
+position:relative;
+z-index:0;
+}
+
+/* logo */
+
+.logo{
+width:120px;
+margin-top:20px;
+}
+
+/* judul */
+
+h1{
+font-size:40px;
+text-shadow:2px 2px 10px black;
+}
+
+/* container wheel */
+
+.wheel-container{
+position:relative;
+z-index:5;
+display:inline-block;
+margin-top:20px;
+}
+
+/* pointer tongkat */
+
+.wand-pointer{
+position:absolute;
+top:140px;
+left:193px;
+transform:translateX(-50%);
+z-index:20;
+pointer-events:none;
+}
+
+.wand-pointer img{
+width:80px;
+transform:rotate(288deg);
+}
+
+/* canvas */
+
+canvas{
+background:transparent;
+display:block;
+margin:auto;
+}
+
+/* tombol */
+
+button{
+padding:10px 25px;
+font-size:18px;
+border:none;
+border-radius:10px;
+background:gold;
+cursor:pointer;
+margin-top:15px;
+}
+
+button:hover{
+background:orange;
+}
+
+/* hasil */
+
+#result{
+font-size:28px;
+margin-top:20px;
+text-shadow:2px 2px 5px black;
+}
+
+/* textarea */
+
+textarea{
+margin-top:20px;
+width:250px;
+height:100px;
+border-radius:10px;
+padding:10px;
+}
+
+/* tombol hide keep */
+
+#choiceButtons button{
+margin:5px;
+background:maroon;
+color:white;
+}
+
+#choiceButtons button:hover{
+background:red;
+}
+
+/* sorting hat */
+
+#sortingHat{
+display:none;
+width:150px;
+margin-top:10px;
+}
+
+/* efek petir */
+
+#lightning{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:white;
+opacity:0;
+pointer-events:none;
+}
+
+.flash{
+animation:flash 0.3s;
+}
+
+@keyframes flash{
+0%{opacity:0;}
+50%{opacity:0.8;}
+100%{opacity:0;}
+}
+
+/* efek sihir */
+
+.magic{
+position:absolute;
+font-size:25px;
+pointer-events:none;
+animation:magicFly 1s forwards;
+}
+
+@keyframes magicFly{
+0%{opacity:1; transform:translate(0,0);}
+100%{opacity:0; transform:translate(100px,-100px);}
+}
+
+/* responsive hp */
+
+@media(max-width:600px){
+
+canvas{
+width:300px;
+height:300px;
+}
+
+}
+
+#fog1{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:url("fog1.png") repeat-x;
+background-size:cover;
+opacity:40%;
+animation:fogMove1 80s linear infinite;
+pointer-events:none;
+z-index:-5;
+}
+
+#fog2{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:url("fog2.png") repeat-x;
+background-size:cover;
+opacity:40%;
+animation:fogMove2 120s linear infinite;
+pointer-events:none;
+z-index:-4;
+}
+
+/* animasi kabut */
+
+@keyframes fogMove1{
+0%{background-position:0 0;}
+100%{background-position:-2000px 0;}
+}
+
+@keyframes fogMove2{
+0%{background-position:0 0;}
+100%{background-position:2000px 0;}
+}
+
+.star{
+position:fixed;
+font-size:20px;
+pointer-events:none;
+animation:starFly 1s forwards;
+}
+
+@keyframes starFly{
+0%{
+transform:translate(0,0);
+opacity:1;
+}
+100%{
+transform:translate(var(--x),var(--y));
+opacity:0;
+}
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="fog1"></div>
+<div id="fog2"></div>
+
+<img class="logo" src="logo.png">
+
+<h1>✨ Magical Sorting Wheel ✨</h1>
+
+<div class="wheel-container">
+
+<div class="wand-pointer">
+<img src="wand.png">
+</div>
+
+<canvas id="wheel" width="400" height="400"></canvas>
+
+</div>
+
+<br>
+
+<button onclick="spin()">SPIN</button>
+
+<p id="result">Hasil: -</p>
+
+<img id="sortingHat" src="sorting-hat.png">
+
+<div id="choiceButtons" style="display:none;">
+<button onclick="hideName()">Hide</button>
+<button onclick="keepName()">Keep</button>
+</div>
+
+<br>
+
+<textarea id="namesInput" placeholder="Masukkan nama (1 per baris)"></textarea>
+
+<br>
+
+<button onclick="updateNames()">Update Nama</button>
+
+<audio id="spinSound" src="spin.mp3"></audio>
+<audio id="winSound" src="win.mp3"></audio>
+
+<div id="lightning"></div>
+
+<script>
+
+let names=["Andi","Budi","Citra","Dimas","Eka","Fajar","Gita","Hana"]
+
+let startAngle=0
+let arc
+let spinning=false
+let selectedIndex=-1
+
+const canvas=document.getElementById("wheel")
+const ctx=canvas.getContext("2d")
+
+function drawWheel(){
+
+arc=2*Math.PI/names.length
+
+for(let i=0;i<names.length;i++){
+
+let angle=startAngle+i*arc
+
+ctx.fillStyle=i%2==0?"#800000":"#b03030"
+
+ctx.beginPath()
+ctx.moveTo(200,200)
+ctx.arc(200,200,200,angle,angle+arc)
+ctx.fill()
+
+ctx.save()
+
+ctx.translate(200,200)
+ctx.rotate(angle+arc/2)
+
+ctx.fillStyle="white"
+ctx.font="16px serif"
+ctx.fillText(names[i],80,5)
+
+ctx.restore()
+
+}
+
+ctx.beginPath()
+ctx.arc(200,200,200,0,2*Math.PI)
+ctx.lineWidth=8
+ctx.strokeStyle="gold"
+ctx.stroke()
+
+}
+
+drawWheel()
+
+function spin(){
+
+if(spinning) return
+
+document.getElementById("spinSound").play()
+
+spinning=true
+
+let spinAngle=Math.random()*3000+2000
+
+let duration=4000
+
+let start=null
+
+function animate(time){
+
+if(!start) start=time
+
+let progress=time-start
+
+let rotation=spinAngle*(1-progress/duration)
+
+startAngle+=rotation*0.0001
+
+ctx.clearRect(0,0,400,400)
+
+drawWheel()
+
+if(progress<duration){
+
+requestAnimationFrame(animate)
+
+}else{
+
+finishSpin()
+
+}
+
+}
+
+requestAnimationFrame(animate)
+
+}
+
+function finishSpin(){
+
+spinning=false
+
+document.getElementById("winSound").play()
+
+let degrees=startAngle*180/Math.PI+90
+
+let arcd=arc*180/Math.PI
+
+let index=Math.floor((360-degrees%360)/arcd)
+
+selectedIndex=index
+
+document.getElementById("result").innerText="Hasil: "+names[index]
+
+document.getElementById("choiceButtons").style.display="block"
+
+showHat()
+
+lightning()
+
+wandMagic()
+
+starToWheel()
+
+}
+
+function hideName(){
+
+names.splice(selectedIndex,1)
+
+selectedIndex=-1
+
+ctx.clearRect(0,0,400,400)
+
+drawWheel()
+
+document.getElementById("choiceButtons").style.display="none"
+
+}
+
+function keepName(){
+
+document.getElementById("choiceButtons").style.display="none"
+
+}
+
+function updateNames(){
+
+let text=document.getElementById("namesInput").value
+
+names=text.split("\n").filter(n=>n.trim()!="")
+
+ctx.clearRect(0,0,400,400)
+
+drawWheel()
+
+}
+
+/* sorting hat */
+
+function showHat(){
+
+let hat=document.getElementById("sortingHat")
+
+hat.style.display="block"
+
+hat.animate([
+{transform:"scale(0)"},
+{transform:"scale(1.2)"},
+{transform:"scale(1)"}
+],{duration:500})
+
+}
+
+/* petir */
+
+function lightning(){
+
+let l=document.getElementById("lightning")
+
+l.classList.add("flash")
+
+setTimeout(()=>{
+l.classList.remove("flash")
+},300)
+
+}
+
+/* sihir tongkat */
+
+function wandMagic(){
+
+let wand=document.querySelector(".wand-pointer")
+
+for(let i=0;i<10;i++){
+
+let spark=document.createElement("div")
+
+spark.className="magic"
+
+spark.innerHTML="✨"
+
+spark.style.left=(wand.offsetLeft+250)+"px"
+
+spark.style.top=(wand.offsetTop+300)+"px"
+
+document.body.appendChild(spark)
+
+setTimeout(()=>spark.remove(),1000)
+
+}
+
+}
+
+function starToWheel(){
+
+let wheel=document.getElementById("wheel")
+
+let rect=wheel.getBoundingClientRect()
+
+let centerX=rect.left+rect.width/2
+let centerY=rect.top+rect.height/2
+
+for(let i=0;i<20;i++){
+
+let star=document.createElement("div")
+
+star.className="star"
+
+star.innerHTML="⭐"
+
+let startX=Math.random()*window.innerWidth
+let startY=Math.random()*window.innerHeight
+
+star.style.left=startX+"px"
+star.style.top=startY+"px"
+
+let dx=centerX-startX
+let dy=centerY-startY
+
+star.style.setProperty("--x",dx+"px")
+star.style.setProperty("--y",dy+"px")
+
+document.body.appendChild(star)
+
+setTimeout(()=>star.remove(),1000)
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
